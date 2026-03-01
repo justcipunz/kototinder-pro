@@ -1,38 +1,62 @@
-import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import '../models/cat_model.dart';
-import '../services/cat_service.dart';
-import '../utils/error_handler.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../data/datasources/cat_remote_data_source.dart';
+import '../../data/datasources/favorites_local_data_source.dart';
+import '../../data/repositories/cats_repository_impl.dart';
+import '../../utils/error_handler.dart';
+import '../cubits/cats_cubit.dart';
+import '../cubits/cats_state.dart';
 import 'details_screen.dart';
 
-class BreedsScreen extends StatefulWidget {
+class BreedsScreen extends StatelessWidget {
   const BreedsScreen({super.key});
 
   @override
-  State<BreedsScreen> createState() => _BreedsScreenState();
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => CatsCubit(
+        repository: CatsRepositoryImpl(
+          remoteDataSource: CatRemoteDataSource(),
+          favoritesLocalDataSource: FavoritesLocalDataSource(),
+        ),
+      )..loadBreeds(),
+      child: const _BreedsView(),
+    );
+  }
 }
 
-class _BreedsScreenState extends State<BreedsScreen> {
-  final CatService _catService = CatService();
+class _BreedsView extends StatelessWidget {
+  const _BreedsView();
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Породы котиков')),
-      body: FutureBuilder<List<Breed>>(
-        future: _catService.getBreeds(),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
+      body: BlocBuilder<CatsCubit, CatsState>(
+        builder: (context, state) {
+          if (state.status == CatsStatus.loading ||
+              state.status == CatsStatus.initial) {
             return const Center(child: CircularProgressIndicator());
-          } else if (snapshot.hasError) {
-            final errorText = ErrorHandler.getErrorMessage(snapshot.error!);
+          }
+
+          if (state.status == CatsStatus.failure) {
+            final errorText = ErrorHandler.getErrorMessage(
+              Exception(state.errorMessage ?? 'Неизвестная ошибка'),
+            );
+
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(24.0),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.cloud_off, size: 64, color: Colors.red.shade300),
+                    Icon(
+                      Icons.cloud_off,
+                      size: 64,
+                      color: Colors.redAccent.shade200,
+                    ),
                     const SizedBox(height: 16),
                     Text(
                       'Не удалось загрузить породы',
@@ -43,12 +67,11 @@ class _BreedsScreenState extends State<BreedsScreen> {
                     Text(
                       errorText,
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.grey.shade600),
                     ),
                     const SizedBox(height: 24),
                     ElevatedButton(
                       onPressed: () {
-                        setState(() {});
+                        context.read<CatsCubit>().loadBreeds();
                       },
                       child: const Text('Обновить'),
                     ),
@@ -56,16 +79,20 @@ class _BreedsScreenState extends State<BreedsScreen> {
                 ),
               ),
             );
-          } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
+          }
+
+          if (state.breeds.isEmpty) {
             return const Center(child: Text('Породы не найдены'));
           }
 
-          final breeds = snapshot.data!;
+          final breeds = state.breeds;
+
           return ListView.builder(
             itemCount: breeds.length,
             padding: const EdgeInsets.symmetric(vertical: 8),
             itemBuilder: (context, index) {
               final breed = breeds[index];
+
               return Card(
                 elevation: 2,
                 margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -97,7 +124,7 @@ class _BreedsScreenState extends State<BreedsScreen> {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (context) => DetailsScreen(
+                        builder: (_) => DetailsScreen(
                           breed: breed,
                           imageUrl: breed.imageUrl,
                         ),

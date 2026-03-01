@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:cached_network_image/cached_network_image.dart';
-import '../models/cat_model.dart';
+
+import '../../domain/entities/breed.dart';
 
 class DetailsScreen extends StatelessWidget {
   final Breed breed;
@@ -24,16 +24,22 @@ class DetailsScreen extends StatelessWidget {
                   shadows: [Shadow(color: Colors.black, blurRadius: 10)],
                 ),
               ),
-              background: imageUrl != null
-                  ? CachedNetworkImage(
-                      imageUrl: imageUrl!,
+              background: imageUrl != null && imageUrl!.isNotEmpty
+                  ? Image.network(
+                      imageUrl!,
                       fit: BoxFit.cover,
-                      errorWidget: (_, _, _) => Container(color: Colors.grey),
+                      errorBuilder: (_, error, stackTrace) {
+                        debugPrint('DETAIL IMAGE ERROR: $error');
+                        return Container(color: Colors.grey);
+                      },
+                      loadingBuilder: (context, child, progress) {
+                        if (progress == null) return child;
+                        return const Center(child: CircularProgressIndicator());
+                      },
                     )
                   : Container(color: Colors.blueGrey),
             ),
           ),
-
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.all(16.0),
@@ -57,7 +63,6 @@ class DetailsScreen extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 24),
-
                   Text(
                     'О породе',
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
@@ -70,7 +75,6 @@ class DetailsScreen extends StatelessWidget {
                     style: const TextStyle(fontSize: 16, height: 1.5),
                   ),
                   const SizedBox(height: 24),
-
                   Text(
                     'Характер',
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
@@ -110,7 +114,7 @@ class DetailsScreen extends StatelessWidget {
             color: Colors.blue.shade50,
             shape: BoxShape.circle,
           ),
-          child: Icon(icon, color: Colors.blue, size: 28),
+          child: Icon(icon, color: Colors.blue),
         ),
         const SizedBox(height: 8),
         Text(label, style: const TextStyle(color: Colors.grey, fontSize: 12)),
