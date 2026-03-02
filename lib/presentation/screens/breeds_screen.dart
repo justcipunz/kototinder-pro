@@ -2,33 +2,29 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../data/datasources/cat_remote_data_source.dart';
-import '../../data/datasources/favorites_local_data_source.dart';
-import '../../data/repositories/cats_repository_impl.dart';
 import '../../utils/error_handler.dart';
 import '../cubits/cats_cubit.dart';
 import '../cubits/cats_state.dart';
 import 'details_screen.dart';
 
-class BreedsScreen extends StatelessWidget {
+class BreedsScreen extends StatefulWidget {
   const BreedsScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => CatsCubit(
-        repository: CatsRepositoryImpl(
-          remoteDataSource: CatRemoteDataSource(),
-          favoritesLocalDataSource: FavoritesLocalDataSource(),
-        ),
-      )..loadBreeds(),
-      child: const _BreedsView(),
-    );
-  }
+  State<BreedsScreen> createState() => _BreedsScreenState();
 }
 
-class _BreedsView extends StatelessWidget {
-  const _BreedsView();
+class _BreedsScreenState extends State<BreedsScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final cubit = context.read<CatsCubit>();
+      if (cubit.state.breeds.isEmpty) {
+        cubit.loadBreeds();
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -36,12 +32,16 @@ class _BreedsView extends StatelessWidget {
       appBar: AppBar(title: const Text('Породы котиков')),
       body: BlocBuilder<CatsCubit, CatsState>(
         builder: (context, state) {
-          if (state.status == CatsStatus.loading ||
-              state.status == CatsStatus.initial) {
+          final isInitialBreedsLoading =
+              state.breeds.isEmpty &&
+              (state.status == CatsStatus.loading ||
+                  state.status == CatsStatus.initial);
+
+          if (isInitialBreedsLoading) {
             return const Center(child: CircularProgressIndicator());
           }
 
-          if (state.status == CatsStatus.failure) {
+          if (state.status == CatsStatus.failure && state.breeds.isEmpty) {
             final errorText = ErrorHandler.getErrorMessage(
               Exception(state.errorMessage ?? 'Неизвестная ошибка'),
             );
@@ -95,7 +95,10 @@ class _BreedsView extends StatelessWidget {
 
               return Card(
                 elevation: 2,
-                margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                margin: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 6,
+                ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -113,7 +116,9 @@ class _BreedsView extends StatelessWidget {
                   ),
                   title: Text(
                     breed.name,
-                    style: const TextStyle(fontWeight: FontWeight.bold),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   subtitle: Text(
                     breed.origin,

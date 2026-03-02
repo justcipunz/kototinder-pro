@@ -1,40 +1,32 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../data/datasources/cat_remote_data_source.dart';
-import '../../data/datasources/favorites_local_data_source.dart';
-import '../../data/repositories/cats_repository_impl.dart';
-import '../cubits/cats_cubit.dart';
+import '../cubits/auth_cubit.dart';
 import 'breeds_screen.dart';
 import 'favorites_screen.dart';
 import 'home_tab.dart';
 
-class MainScreen extends StatelessWidget {
+class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => CatsCubit(
-        repository: CatsRepositoryImpl(
-          remoteDataSource: CatRemoteDataSource(),
-          favoritesLocalDataSource: FavoritesLocalDataSource(),
-        ),
-      )..loadInitialCats(),
-      child: const _MainScreenView(),
-    );
-  }
+  State<MainScreen> createState() => _MainScreenState();
 }
 
-class _MainScreenView extends StatefulWidget {
-  const _MainScreenView();
-
-  @override
-  State<_MainScreenView> createState() => _MainScreenViewState();
-}
-
-class _MainScreenViewState extends State<_MainScreenView> {
+class _MainScreenState extends State<MainScreen> {
   int _selectedIndex = 0;
+
+  static const List<Widget> _screens = [
+    HomeTab(),
+    FavoritesScreen(),
+    BreedsScreen(),
+  ];
+
+  static const List<String> _titles = [
+    'Kototinder',
+    'Избранное',
+    'Породы',
+  ];
 
   void _onItemTapped(int index) {
     setState(() {
@@ -42,17 +34,55 @@ class _MainScreenViewState extends State<_MainScreenView> {
     });
   }
 
+  Future<void> _showLogoutDialog() async {
+    final shouldLogout = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Выйти из аккаунта?'),
+          content: const Text(
+            'Ты уверенно хочешь выйти? Потом нужно будет снова войти.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop(false);
+              },
+              child: const Text('Отмена'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop(true);
+              },
+              child: const Text('Выйти'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (shouldLogout == true && mounted) {
+      await context.read<AuthCubit>().logout();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    const screens = [
-      HomeTab(),
-      FavoritesScreen(),
-      BreedsScreen(),
-    ];
-
     return Scaffold(
-      body: screens[_selectedIndex],
+      appBar: AppBar(
+        title: Text(_titles[_selectedIndex]),
+        actions: [
+          IconButton(
+            onPressed: _showLogoutDialog,
+            icon: const Icon(Icons.logout),
+            tooltip: 'Выйти',
+          ),
+        ],
+      ),
+      body: _screens[_selectedIndex],
       bottomNavigationBar: BottomNavigationBar(
+        currentIndex: _selectedIndex,
+        onTap: _onItemTapped,
         items: const [
           BottomNavigationBarItem(
             icon: Icon(Icons.pets),
@@ -60,15 +90,13 @@ class _MainScreenViewState extends State<_MainScreenView> {
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.favorite),
-            label: 'Любимые',
+            label: 'Избранное',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.list),
             label: 'Породы',
           ),
         ],
-        currentIndex: _selectedIndex,
-        onTap: _onItemTapped,
       ),
     );
   }
