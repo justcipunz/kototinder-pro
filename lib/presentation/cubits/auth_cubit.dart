@@ -16,6 +16,7 @@ class AuthCubit extends Cubit<AuthState> {
     try {
       final isLoggedIn = await repository.isLoggedIn();
       final isRegistered = await repository.isRegistered();
+      final currentUserEmail = await repository.getCurrentUserEmail();
 
       emit(
         state.copyWith(
@@ -23,6 +24,7 @@ class AuthCubit extends Cubit<AuthState> {
               ? AuthStatus.authenticated
               : AuthStatus.unauthenticated,
           isRegistered: isRegistered,
+          currentUserEmail: currentUserEmail,
           clearError: true,
         ),
       );
@@ -30,7 +32,7 @@ class AuthCubit extends Cubit<AuthState> {
       emit(
         state.copyWith(
           status: AuthStatus.failure,
-          errorMessage: e.toString(),
+          errorMessage: _mapError(e),
         ),
       );
     }
@@ -44,11 +46,13 @@ class AuthCubit extends Cubit<AuthState> {
 
     try {
       await repository.signUp(email: email, password: password);
+      final currentUserEmail = await repository.getCurrentUserEmail();
 
       emit(
         state.copyWith(
           status: AuthStatus.authenticated,
           isRegistered: true,
+          currentUserEmail: currentUserEmail,
           clearError: true,
         ),
       );
@@ -58,7 +62,7 @@ class AuthCubit extends Cubit<AuthState> {
       emit(
         state.copyWith(
           status: AuthStatus.failure,
-          errorMessage: e.toString(),
+          errorMessage: _mapError(e),
         ),
       );
       return false;
@@ -78,20 +82,25 @@ class AuthCubit extends Cubit<AuthState> {
       );
 
       if (success) {
+        final currentUserEmail = await repository.getCurrentUserEmail();
+
         emit(
           state.copyWith(
             status: AuthStatus.authenticated,
             isRegistered: true,
+            currentUserEmail: currentUserEmail,
             clearError: true,
           ),
         );
         return true;
       }
 
+      final isRegistered = await repository.isRegistered();
+
       emit(
         state.copyWith(
           status: AuthStatus.unauthenticated,
-          isRegistered: true,
+          isRegistered: isRegistered,
           errorMessage: 'Неверный email или пароль',
         ),
       );
@@ -100,7 +109,7 @@ class AuthCubit extends Cubit<AuthState> {
       emit(
         state.copyWith(
           status: AuthStatus.failure,
-          errorMessage: e.toString(),
+          errorMessage: _mapError(e),
         ),
       );
       return false;
@@ -112,19 +121,33 @@ class AuthCubit extends Cubit<AuthState> {
 
     try {
       await repository.logout();
+      final isRegistered = await repository.isRegistered();
+
       emit(
         state.copyWith(
           status: AuthStatus.unauthenticated,
+          isRegistered: isRegistered,
           clearError: true,
+          clearCurrentUser: true,
         ),
       );
     } catch (e) {
       emit(
         state.copyWith(
           status: AuthStatus.failure,
-          errorMessage: e.toString(),
+          errorMessage: _mapError(e),
         ),
       );
     }
+  }
+
+  String _mapError(Object error) {
+    final raw = error.toString();
+
+    if (raw.startsWith('Exception: ')) {
+      return raw.replaceFirst('Exception: ', '');
+    }
+
+    return raw;
   }
 }

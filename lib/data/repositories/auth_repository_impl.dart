@@ -19,21 +19,29 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
+  Future<String?> getCurrentUserEmail() {
+    return localDataSource.getCurrentUserEmail();
+  }
+
+  @override
   Future<void> signUp({
     required String email,
     required String password,
   }) async {
-    final alreadyRegistered = await localDataSource.isRegistered();
+    final normalizedEmail = email.trim().toLowerCase();
+    final alreadyExists =
+        await localDataSource.isEmailAlreadyRegistered(normalizedEmail);
 
-    if (alreadyRegistered) {
-      throw Exception('Аккаунт уже зарегистрирован на этом устройстве');
+    if (alreadyExists) {
+      throw Exception('Аккаунт с таким email уже существует');
     }
 
     await localDataSource.saveCredentials(
-      email: email,
+      email: normalizedEmail,
       password: password,
     );
-    await localDataSource.setLoggedIn(true);
+
+    await localDataSource.setCurrentUserEmail(normalizedEmail);
   }
 
   @override
@@ -41,13 +49,15 @@ class AuthRepositoryImpl implements AuthRepository {
     required String email,
     required String password,
   }) async {
+    final normalizedEmail = email.trim().toLowerCase();
+
     final isValid = await localDataSource.validateCredentials(
-      email: email,
+      email: normalizedEmail,
       password: password,
     );
 
     if (isValid) {
-      await localDataSource.setLoggedIn(true);
+      await localDataSource.setCurrentUserEmail(normalizedEmail);
       return true;
     }
 

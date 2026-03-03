@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../cubits/auth_cubit.dart';
+import '../cubits/cats_cubit.dart';
 import 'breeds_screen.dart';
 import 'favorites_screen.dart';
 import 'home_tab.dart';
@@ -16,7 +17,7 @@ class MainScreen extends StatefulWidget {
 class _MainScreenState extends State<MainScreen> {
   int _selectedIndex = 0;
 
-  static const List<Widget> _screens = [
+  late final List<Widget> _screens = const [
     HomeTab(),
     FavoritesScreen(),
     BreedsScreen(),
@@ -28,7 +29,18 @@ class _MainScreenState extends State<MainScreen> {
     'Породы',
   ];
 
+  @override
+  void initState() {
+    super.initState();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<CatsCubit>().loadFavorites();
+    });
+  }
+
   void _onItemTapped(int index) {
+    if (_selectedIndex == index) return;
+
     setState(() {
       _selectedIndex = index;
     });
@@ -41,7 +53,7 @@ class _MainScreenState extends State<MainScreen> {
         return AlertDialog(
           title: const Text('Выйти из аккаунта?'),
           content: const Text(
-            'Ты уверенно хочешь выйти? Потом нужно будет снова войти.',
+            'Ты уверен, что хочешь выйти? Потом нужно будет снова войти.',
           ),
           actions: [
             TextButton(
@@ -68,10 +80,22 @@ class _MainScreenState extends State<MainScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final currentUserEmail = context.watch<AuthCubit>().state.currentUserEmail;
+
     return Scaffold(
       appBar: AppBar(
         title: Text(_titles[_selectedIndex]),
         actions: [
+          if (currentUserEmail != null && currentUserEmail.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(right: 4),
+              child: Center(
+                child: Text(
+                  currentUserEmail,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+            ),
           IconButton(
             onPressed: _showLogoutDialog,
             icon: const Icon(Icons.logout),
@@ -79,7 +103,10 @@ class _MainScreenState extends State<MainScreen> {
           ),
         ],
       ),
-      body: _screens[_selectedIndex],
+      body: IndexedStack(
+        index: _selectedIndex,
+        children: _screens,
+      ),
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _selectedIndex,
         onTap: _onItemTapped,

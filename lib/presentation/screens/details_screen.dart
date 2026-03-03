@@ -10,6 +10,8 @@ class DetailsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final resolvedImageUrl = imageUrl;
+
     return Scaffold(
       body: CustomScrollView(
         slivers: [
@@ -24,9 +26,9 @@ class DetailsScreen extends StatelessWidget {
                   shadows: [Shadow(color: Colors.black, blurRadius: 10)],
                 ),
               ),
-              background: imageUrl != null && imageUrl!.isNotEmpty
+              background: resolvedImageUrl != null && resolvedImageUrl.isNotEmpty
                   ? Image.network(
-                      imageUrl!,
+                      resolvedImageUrl,
                       fit: BoxFit.cover,
                       errorBuilder: (_, error, stackTrace) {
                         debugPrint('DETAIL IMAGE ERROR: $error');
@@ -95,7 +97,6 @@ class DetailsScreen extends StatelessWidget {
                         )
                         .toList(),
                   ),
-                  const SizedBox(height: 40),
                 ],
               ),
             ),
@@ -105,26 +106,31 @@ class DetailsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildInfoCard(IconData icon, String label, String value) {
-    return Column(
-      children: [
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: Colors.blue.shade50,
-            shape: BoxShape.circle,
+  Widget _buildInfoCard(IconData icon, String title, String value) {
+    return Expanded(
+      child: Card(
+        elevation: 4,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
+          child: Column(
+            children: [
+              Icon(icon, color: Colors.orange, size: 28),
+              const SizedBox(height: 8),
+              Text(
+                title,
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                value,
+                textAlign: TextAlign.center,
+              ),
+            ],
           ),
-          child: Icon(icon, color: Colors.blue),
         ),
-        const SizedBox(height: 8),
-        Text(label, style: const TextStyle(color: Colors.grey, fontSize: 12)),
-        const SizedBox(height: 4),
-        Text(
-          value,
-          style: const TextStyle(fontWeight: FontWeight.bold),
-          textAlign: TextAlign.center,
-        ),
-      ],
+      ),
     );
   }
 }

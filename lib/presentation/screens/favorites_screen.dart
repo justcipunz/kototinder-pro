@@ -32,20 +32,21 @@ class FavoritesScreen extends StatelessWidget {
             itemCount: likedCats.length,
             itemBuilder: (context, index) {
               final cat = likedCats[index];
+              final breed = cat.breed;
 
               return GestureDetector(
                 onTap: () {
-                  if (cat.breed != null) {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => DetailsScreen(
-                          breed: cat.breed!,
-                          imageUrl: cat.url,
-                        ),
+                  if (breed == null) return;
+
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => DetailsScreen(
+                        breed: breed,
+                        imageUrl: cat.url,
                       ),
-                    );
-                  }
+                    ),
+                  );
                 },
                 child: Stack(
                   fit: StackFit.expand,
@@ -73,7 +74,7 @@ class FavoritesScreen extends StatelessWidget {
                         ),
                       ),
                     ),
-                    if (cat.breed != null)
+                    if (breed != null)
                       Positioned(
                         bottom: 0,
                         left: 0,
@@ -82,7 +83,7 @@ class FavoritesScreen extends StatelessWidget {
                           color: Colors.black54,
                           padding: const EdgeInsets.all(4),
                           child: Text(
-                            cat.breed!.name,
+                            breed.name,
                             style: const TextStyle(color: Colors.white),
                             textAlign: TextAlign.center,
                             overflow: TextOverflow.ellipsis,

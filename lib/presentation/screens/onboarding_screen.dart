@@ -242,7 +242,7 @@ class _AnimatedCatCard extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.08),
+            color: Colors.black.withValues(alpha: 0.08),
             blurRadius: 18,
             offset: const Offset(0, 10),
           ),
@@ -276,7 +276,7 @@ class _AnimatedCatCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.85),
+              color: Colors.white.withValues(alpha: 0.85),
               borderRadius: BorderRadius.circular(18),
             ),
             child: Row(
@@ -323,7 +323,7 @@ class _PageIndicator extends StatelessWidget {
           decoration: BoxDecoration(
             color: index == currentIndex
                 ? Colors.deepOrange
-                : Colors.deepOrange.withOpacity(0.25),
+                : Colors.deepOrange.withValues(alpha: 0.25),
             borderRadius: BorderRadius.circular(999),
           ),
         ),

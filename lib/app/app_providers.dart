@@ -27,11 +27,16 @@ class AppProviders extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiRepositoryProvider(
       providers: [
+        RepositoryProvider<AuthLocalDataSource>(
+          create: (_) => AuthLocalDataSource(),
+        ),
         RepositoryProvider<CatRemoteDataSource>(
           create: (_) => CatRemoteDataSource(),
         ),
         RepositoryProvider<FavoritesLocalDataSource>(
-          create: (_) => FavoritesLocalDataSource(),
+          create: (context) => FavoritesLocalDataSource(
+            authLocalDataSource: context.read<AuthLocalDataSource>(),
+          ),
         ),
         RepositoryProvider<CatsRepository>(
           create: (context) => CatsRepositoryImpl(
@@ -48,9 +53,6 @@ class AppProviders extends StatelessWidget {
             localDataSource: context.read<OnboardingLocalDataSource>(),
           ),
         ),
-        RepositoryProvider<AuthLocalDataSource>(
-          create: (_) => AuthLocalDataSource(),
-        ),
         RepositoryProvider<AuthRepository>(
           create: (context) => AuthRepositoryImpl(
             localDataSource: context.read<AuthLocalDataSource>(),
@@ -63,7 +65,7 @@ class AppProviders extends StatelessWidget {
             lazy: false,
             create: (context) => CatsCubit(
               repository: context.read<CatsRepository>(),
-            )..loadInitialCats(),
+            ),
           ),
           BlocProvider<OnboardingCubit>(
             lazy: false,

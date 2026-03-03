@@ -31,27 +31,27 @@ class CatsCubit extends Cubit<CatsState> {
     }
   }
 
-  Future<void> loadInitialCats() async {
+  Future<List<Cat>> fetchInitialDeck({int limit = 10}) async {
     emit(
       state.copyWith(
         status: CatsStatus.loading,
         errorMessage: null,
-        cats: [],
       ),
     );
 
     try {
-      final cats = await repository.getCatBatch();
+      final cats = await repository.getCatBatch(limit: limit);
       final favorites = await repository.getFavoriteCats();
 
       emit(
         state.copyWith(
           status: CatsStatus.success,
-          cats: cats,
           favoriteCats: favorites,
           errorMessage: null,
         ),
       );
+
+      return cats;
     } catch (e) {
       emit(
         state.copyWith(
@@ -59,48 +59,54 @@ class CatsCubit extends Cubit<CatsState> {
           errorMessage: e.toString(),
         ),
       );
+      rethrow;
     }
   }
 
-  Future<void> loadMoreCats() async {
-    if (state.isLoadingMore) return;
+  Future<List<Cat>> fetchMoreDeck({int limit = 10}) async {
+    if (state.isLoadingMore) return [];
+
+    emit(state.copyWith(isLoadingMore: true));
 
     try {
-      emit(state.copyWith(isLoadingMore: true));
-
-      final newCats = await repository.getCatBatch();
+      final cats = await repository.getCatBatch(limit: limit);
 
       emit(
         state.copyWith(
-          status: CatsStatus.success,
-          cats: [...state.cats, ...newCats],
           isLoadingMore: false,
+          status: CatsStatus.success,
         ),
       );
-    } catch (_) {
-      emit(state.copyWith(isLoadingMore: false));
+
+      return cats;
+    } catch (e) {
+      emit(
+        state.copyWith(
+          isLoadingMore: false,
+          status: CatsStatus.failure,
+          errorMessage: e.toString(),
+        ),
+      );
+      return [];
     }
   }
 
-  void removeCatById(String catId) {
-    final updatedCats = state.cats.where((cat) => cat.id != catId).toList();
-
-    emit(
-      state.copyWith(
-        status: CatsStatus.success,
-        cats: updatedCats,
-      ),
-    );
-  }
-
-  Cat? getCatAt(int index) {
-    if (index < 0 || index >= state.cats.length) return null;
-    return state.cats[index];
-  }
-
   Future<void> loadFavorites() async {
-    final favorites = await repository.getFavoriteCats();
-    emit(state.copyWith(favoriteCats: favorites));
+    try {
+      final favorites = await repository.getFavoriteCats();
+      emit(
+        state.copyWith(
+          favoriteCats: favorites,
+          errorMessage: null,
+        ),
+      );
+    } catch (e) {
+      emit(
+        state.copyWith(
+          errorMessage: e.toString(),
+        ),
+      );
+    }
   }
 
   Future<void> addToFavorites(Cat cat) async {

@@ -59,10 +59,12 @@ class CatModel {
   }
 
   factory CatModel.fromEntity(Cat cat) {
+    final breedEntity = cat.breed;
+
     return CatModel(
       id: cat.id,
       url: cat.url,
-      breed: cat.breed != null ? BreedModel.fromEntity(cat.breed!) : null,
+      breed: breedEntity != null ? BreedModel.fromEntity(breedEntity) : null,
     );
   }
 }

@@ -92,6 +92,7 @@ class _BreedsScreenState extends State<BreedsScreen> {
             padding: const EdgeInsets.symmetric(vertical: 8),
             itemBuilder: (context, index) {
               final breed = breeds[index];
+              final imageUrl = breed.imageUrl;
 
               return Card(
                 elevation: 2,
@@ -107,10 +108,10 @@ class _BreedsScreenState extends State<BreedsScreen> {
                   leading: CircleAvatar(
                     radius: 30,
                     backgroundColor: Colors.grey.shade200,
-                    backgroundImage: breed.imageUrl != null
-                        ? CachedNetworkImageProvider(breed.imageUrl!)
+                    backgroundImage: imageUrl != null
+                        ? CachedNetworkImageProvider(imageUrl)
                         : null,
-                    child: breed.imageUrl == null
+                    child: imageUrl == null
                         ? const Icon(Icons.pets, color: Colors.grey)
                         : null,
                   ),
@@ -131,7 +132,7 @@ class _BreedsScreenState extends State<BreedsScreen> {
                       MaterialPageRoute(
                         builder: (_) => DetailsScreen(
                           breed: breed,
-                          imageUrl: breed.imageUrl,
+                          imageUrl: imageUrl,
                         ),
                       ),
                     );

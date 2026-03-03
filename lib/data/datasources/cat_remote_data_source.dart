@@ -64,6 +64,7 @@ class CatRemoteDataSource {
       for (final cat in (response.data as List)) {
         debugPrint('CAT IMAGE URL: ${cat['url']}');
       }
+
       if (response.data is List && response.data.isNotEmpty) {
         return (response.data as List)
             .map((json) => CatModel.fromJson(json))
@@ -85,17 +86,15 @@ class CatRemoteDataSource {
 
   Future<List<BreedModel>> getBreeds() async {
     try {
-      debugPrint('REQUEST -> /breeds?limit=10&page=0');
-      final response = await _dio.get(
-        '/breeds',
-        queryParameters: {'limit': 10, 'page': 0},
-      );
+      debugPrint('REQUEST -> /breeds');
+      final response = await _dio.get('/breeds');
 
       debugPrint('RESPONSE /breeds -> ${response.statusCode}');
       for (final item in (response.data as List)) {
         final imageUrl = item['image']?['url'];
         debugPrint('BREED IMAGE URL: $imageUrl');
       }
+
       if (response.data is List) {
         return (response.data as List)
             .map((json) => BreedModel.fromJson(json))
@@ -111,7 +110,7 @@ class CatRemoteDataSource {
       debugPrint('data: ${e.response?.data}');
       rethrow;
     } catch (e) {
-      throw Exception('Не удалось загрузить породы: $e');
+      throw Exception('Ошибка загрузки пород: $e');
     }
   }
 }
